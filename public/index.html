@@ -3,12 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Studio Hub v4</title>
+  <title>AI Studio Hub</title>
+  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="wrap">
-    <h1>⚡ AI Studio Hub v4.0</h1>
+    <div class="header">
+      <h1>✦ AI STUDIO HUB</h1>
+      <p>Все нейросети для фото, видео, текста и звука</p>
+    </div>
+
     <div class="tabs">
       <button class="tab active" onclick="tab('img', this)">🖼 Фото</button>
       <button class="tab" onclick="tab('txt', this)">🧠 Чат</button>
@@ -18,85 +23,96 @@
     </div>
 
     <div id="p-img" class="card">
-      <label>Нейросеть для фото (бесплатно):</label>
+      <label>Графическая нейросеть (безлимитно):</label>
       <select id="imgModel">
-        <option value="flux">Flux.1 (Максимальный реализм)</option>
-        <option value="flux-realism">Flux Realism (Портреты и люди)</option>
-        <option value="flux-anime">Flux Anime (Аниме / Арт)</option>
-        <option value="flux-3d">Flux 3D (3D-рендер)</option>
-        <option value="turbo">SDXL Turbo (Мгновенно)</option>
+        <option value="flux">Flux.1 — Максимальный реализм</option>
+        <option value="flux-realism">Flux Realism — Портреты и люди</option>
+        <option value="flux-anime">Flux Anime — Аниме и арт</option>
+        <option value="flux-3d">Flux 3D — Игровой 3D рендер</option>
+        <option value="turbo">SDXL Turbo — Мгновенная генерация</option>
       </select>
       <select id="imgSize">
-        <option value="720x1280">9:16 (TikTok / Shorts)</option>
-        <option value="1024x1024">1:1 (Квадрат)</option>
-        <option value="1280x720">16:9 (YouTube)</option>
+        <option value="720x1280">9:16 — Вертикально (TikTok / Shorts)</option>
+        <option value="1024x1024">1:1 — Квадрат (Пост / Аватар)</option>
+        <option value="1280x720">16:9 — Горизонтально (YouTube)</option>
       </select>
       <textarea id="imgPrompt" rows="3" placeholder="Опиши картинку по-русски..."></textarea>
-      <button class="btn btn-dark" onclick="enhanceImgPrompt()">✨ Улучшить промпт (ИИ)</button>
-      <button class="btn" onclick="runImg()">Сгенерировать фото</button>
-      <div id="imgStat" style="text-align:center;color:#8b949e;font-size:13px;"></div>
+      <button class="btn btn-dark" onclick="enhanceImgPrompt()">✨ Улучшить промпт через ИИ</button>
+      <button class="btn" onclick="runImg()">Создать изображение</button>
+      <div id="imgStat" class="status"></div>
       <img id="imgRes" class="out">
-      <a id="imgDl" class="btn btn-green hidden" download="ai-photo.jpg">Скачать фото</a>
-      <label style="margin-top:12px;">Галерея (последние 9):</label>
+      <a id="imgDl" class="btn btn-green hidden" download="ai-studio.jpg">Скачать фото</a>
+      <button id="toVidBtn" class="btn btn-dark hidden" onclick="sendToVideo()">🎬 Оживить это фото во вкладке Видео</button>
+      <label style="margin-top:14px;">Недавние генерации:</label>
       <div id="imgHistory" class="gallery"></div>
     </div>
 
     <div id="p-txt" class="card hidden">
-      <label>Текстовая модель:</label>
+      <label>Выбор модели:</label>
       <select id="txtModel">
-        <option value="openai">GPT-4o Mini (Универсальная)</option>
-        <option value="deepseek">DeepSeek R1 / V3 (Сценарии и логика)</option>
-        <option value="qwen-coder">Qwen 2.5 Coder (Код и скрипты)</option>
-        <option value="llama">Llama 3.3 70B (Быстрые ответы)</option>
+        <option value="openai">GPT-4o Mini (Бесплатно)</option>
+        <option value="deepseek">DeepSeek R1 / V3 (Бесплатно)</option>
+        <option value="qwen-coder">Qwen 2.5 Coder (Программирование)</option>
+        <option value="llama">Llama 3.3 70B (Бесплатно)</option>
         <option value="mistral">Mistral Nemo (Креатив)</option>
-        <option value="groq:llama-3.3-70b-versatile">Groq Llama 3.3 (Твой ключ)</option>
+        <option value="groq:llama-3.3-70b-versatile">Groq Llama 3.3 (По ключу)</option>
+        <option value="gemini:gemini-2.5-flash">Google Gemini 2.5 Flash (По ключу)</option>
       </select>
-      <textarea id="txtPrompt" rows="3" placeholder="Напиши задачу или вопрос..."></textarea>
-      <button class="btn" onclick="runTxt()">Отправить</button>
-      <div id="txtRes" class="box hidden"></div>
+      <textarea id="txtPrompt" rows="3" placeholder="Задай вопрос, попроси код или сценарий..."></textarea>
+      <button class="btn" onclick="runTxt()">Отправить запрос</button>
+      <button class="btn btn-dark hidden" id="copyTxtBtn" onclick="copyTxt()">Скопировать ответ</button>
+      <div id="txtRes" class="chat-box hidden"></div>
     </div>
-
     <div id="p-vid" class="card hidden">
-      <label>1. Сценарий видео по-русски:</label>
-      <textarea id="vidIdea" rows="3" placeholder="Опиши сцену (например: погоня ДПС за спорткаром ночью)..."></textarea>
-      <button class="btn btn-dark" onclick="makeVidPrompt()">Собрать промпт (для Veo / Kling / Flaq)</button>
+      <label>1. Сценарий ролика по-русски:</label>
+      <textarea id="vidIdea" rows="3" placeholder="Опиши сцену для видео (например: погоня ДПС за спорткаром ночью)..."></textarea>
+      <button class="btn btn-dark" onclick="makeVidPrompt()">✨ Сгенерировать промпт для видео-ИИ</button>
       <textarea id="vidOut" rows="3" placeholder="Готовый английский промпт..."></textarea>
-      <label>2. Прямой рендер (по ключу Fal.ai):</label>
+      <button class="btn btn-dark" onclick="copyVid()">Скопировать промпт</button>
+
+      <label style="margin-top:10px;">2. Фото для оживления (необязательно):</label>
+      <input type="text" id="vidImgUrl" placeholder="Вставь ссылку на фото или нажми кнопку под фото">
+
+      <label>3. Прямой рендер (если есть ключ Fal.ai):</label>
       <select id="vidModel">
         <option value="fal-ai/wan/v2.1/t2v-480p">Wan 2.1 (Быстрое видео 9:16)</option>
         <option value="fal-ai/ltx-video">LTX-Video (Кинематограф)</option>
         <option value="fal-ai/minimax-video">MiniMax Hailuo (Реализм)</option>
       </select>
       <button class="btn" onclick="runVidApi()">Сгенерировать видео по API</button>
-      <div id="vidStat" style="text-align:center;color:#8b949e;font-size:13px;"></div>
+      <div id="vidStat" class="status"></div>
       <video id="vidRes" class="out" controls loop></video>
-      <label style="margin-top:12px;">Или запусти бесплатно без ключа:</label>
-      <a href="https://flaq.ai" target="_blank" class="btn btn-green">Открыть Flaq AI (Бесплатно)</a>
+
+      <label style="margin-top:12px;">4. Бесплатные площадки без VPN:</label>
+      <a href="https://flaq.ai" target="_blank" class="btn btn-green">Открыть Flaq AI (MiniMax H3)</a>
       <a href="https://raphael.app" target="_blank" class="btn btn-dark">Открыть Raphael AI</a>
     </div>
 
     <div id="p-tts" class="card hidden">
-      <label>Нейро-озвучка (можно скачать MP3 для CapCut):</label>
-      <textarea id="ttsInput" rows="3" placeholder="Введи реплику персонажа..."></textarea>
-      <label>Голос:</label>
+      <label>Текст для озвучки (скачивается в MP3):</label>
+      <textarea id="ttsInput" rows="3" placeholder="Введи реплику для ролика..."></textarea>
+      <label>Голос диктора:</label>
       <select id="ttsVoice">
-        <option value="onyx">Onyx (Глубокий мужской / Инспектор)</option>
-        <option value="echo">Echo (Молодой мужской)</option>
-        <option value="nova">Nova (Женский энергичный)</option>
-        <option value="alloy">Alloy (Нейтральный)</option>
+        <option value="onyx">Onyx — Глубокий мужской</option>
+        <option value="echo">Echo — Молодой мужской</option>
+        <option value="nova">Nova — Женский энергичный</option>
+        <option value="alloy">Alloy — Нейтральный</option>
       </select>
-      <button class="btn" onclick="runAudioMp3()">Сгенерировать MP3-озвучку</button>
-      <div id="ttsStat" style="text-align:center;color:#8b949e;font-size:13px;"></div>
+      <button class="btn" onclick="runAudioMp3()">Создать MP3-озвучку</button>
+      <div id="ttsStat" class="status"></div>
       <audio id="ttsAudio" class="out" controls></audio>
       <a id="ttsDl" class="btn btn-green hidden" download="voice.mp3">Скачать MP3 для CapCut</a>
     </div>
 
     <div id="p-cfg" class="card hidden">
-      <label>Groq API Key (для мгновенного чата):</label>
+      <label>Groq API Key (бесплатный ключ для мгновенного чата):</label>
       <input type="password" id="cfgGroq" placeholder="gsk_...">
-      <label>Fal.ai API Key (для генерации видео внутри сайта):</label>
+      <label>Google Gemini API Key (Vertex / AI Studio):</label>
+      <input type="password" id="cfgGemini" placeholder="AIza...">
+      <label>Fal.ai API Key (для рендера видео внутри приложения):</label>
       <input type="password" id="cfgFal" placeholder="key_...">
-      <button class="btn btn-green" onclick="saveKeys()">Сохранить ключи</button>
+      <button class="btn btn-green" onclick="saveKeys()">Сохранить все ключи</button>
+      <p style="font-size:12px;color:#94a3b8;text-align:center;">Ключи хранятся только в памяти твоего браузера.</p>
     </div>
   </div>
 
