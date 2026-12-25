@@ -7,30 +7,46 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.post('/api/chat', async (req, res) => {
-  const { prompt, model, system, userGroqKey } = req.body;
+  const { prompt, model, system, userGroqKey, userGeminiKey } = req.body;
   const groqKey = userGroqKey || process.env.GROQ_API_KEY;
+  const geminiKey = userGeminiKey || process.env.GEMINI_API_KEY;
 
-  if (groqKey && model.startsWith('groq:')) {
-    const cleanModel = model.replace('groq:', '');
+  if (model.startsWith('groq:')) {
+    if (!groqKey) return res.status(400).json({ error: 'Укажи Groq API Key во вкладке Ключи' });
     try {
       const r = await fetch('https://groq.com', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${groqKey}`,
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Authorization': `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: cleanModel,
+          model: model.replace('groq:', ''),
           messages: [
-            { role: 'system', content: system || 'Ты полезный ИИ-помощник.' },
+            { role: 'system', content: system || 'Ты умный ИИ-помощник.' },
             { role: 'user', content: prompt }
           ]
         })
       });
       const data = await r.json();
-      return res.json({ reply: data.choices[0].message.content });
+      return res.json({ reply: data.choices?.[0]?.message?.content || 'Нет ответа от Groq' });
     } catch (e) {
-      return res.status(500).json({ error: 'Ошибка Groq API' });
+      return res.status(500).json({ error: 'Ошибка соединения с Groq' });
+    }
+  }
+
+  if (model.startsWith('gemini:')) {
+    if (!geminiKey) return res.status(400).json({ error: 'Укажи Gemini API Key во вкладке Ключи' });
+    try {
+      const m = model.replace('gemini:', '');
+      const url = `https://googleapis.com{m}:generateContent?key=${geminiKey}`;
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: (system ? system + '\n' : '') + prompt }] }] })
+      });
+      const data = await r.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      return res.json({ reply: text || 'Ошибка ответа Gemini' });
+    } catch (e) {
+      return res.status(500).json({ error: 'Ошибка соединения с Gemini' });
     }
   }
 
@@ -40,24 +56,22 @@ app.post('/api/chat', async (req, res) => {
     const text = await r.text();
     res.json({ reply: text });
   } catch (e) {
-    res.status(500).json({ error: 'Ошибка шлюза нейросети' });
+    res.status(500).json({ error: 'Бесплатный шлюз временно перегружен, попробуй ещё раз' });
   }
 });
 
 app.post('/api/video', async (req, res) => {
-  const { prompt, falKey, model } = req.body;
-  if (!falKey) {
-    return res.status(400).json({ error: 'Введи API-ключ Fal.ai во вкладке Ключи' });
-  }
+  const { prompt, falKey, model, imageUrl } = req.body;
+  if (!falKey) return res.status(400).json({ error: 'Введи Fal.ai API Key во вкладке Ключи' });
   try {
-    const endpoint = model || 'fal-ai/wan/v2.1/t2v-480p';
+    const endpoint = imageUrl ? 'fal-ai/wan-i2v' : (model || 'fal-ai/wan/v2.1/t2v-480p');
+    const body = { prompt, aspect_ratio: '9:16' };
+    if (imageUrl) body.image_url = imageUrl;
+
     const r = await fetch(`https://fal.run{endpoint}`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Key ${falKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ prompt, aspect_ratio: '9:16' })
+      headers: { 'Authorization': `Key ${falKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
     });
     const data = await r.json();
     res.json(data);
@@ -69,9 +83,7 @@ app.post('/api/video', async (req, res) => {
 app.get('/api/video-status', async (req, res) => {
   const { statusUrl, falKey } = req.query;
   try {
-    const r = await fetch(statusUrl, {
-      headers: { 'Authorization': `Key ${falKey}` }
-    });
+    const r = await fetch(statusUrl, { headers: { 'Authorization': `Key ${falKey}` } });
     const data = await r.json();
     res.json(data);
   } catch (e) {
@@ -79,4 +91,4 @@ app.get('/api/video-status', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => console.log(`AI Studio Hub v4 запущен на порту ${PORT}`));
+app.listen(PORT, () => console.log(`AI Studio Hub v5.1 running on port ${PORT}`));
