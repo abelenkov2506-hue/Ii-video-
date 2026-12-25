@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Hub — Все нейросети</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0b0e14; color: #e6edf3; }
+    .wrap { max-width: 620px; margin: 0 auto; padding: 14px; }
+    h1 { font-size: 20px; text-align: center; color: #58a6ff; margin: 10px 0 16px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+    .tab { padding: 10px 4px; border: 1px solid #30363d; background: #161b22; color: #c9d1d9; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .tab.active { background: #238636; color: #fff; border-color: #2ea043; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 14px; }
+    label { display: block; font-size: 13px; color: #8b949e; margin-bottom: 6px; }
+    select, textarea, input { width: 100%; box-sizing: border-box; padding: 11px; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .btn { width: 100%; padding: 12px; background: #1f6feb; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 8px; }
+    .btn-green { background: #238636; }
+    .btn-dark { background: #21262d; border: 1px solid #30363d; }
+    img.out { width: 100%; border-radius: 10px; margin-top: 10px; display: none; }
+    .hidden { display: none; }
+    .box { background: #0d1117; padding: 12px; border-radius: 8px; border: 1px solid #30363d; white-space: pre-wrap; font-size: 14px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>⚡ AI Studio Hub — Все нейросети</h1>
+    <div class="tabs">
+      <button class="tab active" onclick="tab('img', this)">🖼 Фото</button>
+      <button class="tab" onclick="tab('txt', this)">🧠 Чат / Код</button>
+      <button class="tab" onclick="tab('vid', this)">🎬 Видео</button>
+      <button class="tab" onclick="tab('tts', this)">🎙 Голос</button>
+    </div>
+
+    <div id="p-img" class="card">
+      <label>Нейросеть для картинок (бесплатно без ключа):</label>
+      <select id="imgModel">
+        <option value="flux">Flux.1 (Максимальный реализм)</option>
+        <option value="flux-realism">Flux Realism (Фотореализм людей)</option>
+        <option value="flux-anime">Flux Anime (Аниме / Арт)</option>
+        <option value="flux-3d">Flux 3D (Рендер / Игры)</option>
+        <option value="turbo">SDXL Turbo (Мгновенная генерация)</option>
+      </select>
+      <label>Формат кадра:</label>
+      <select id="imgSize">
+        <option value="720x1280">9:16 (TikTok / Shorts)</option>
+        <option value="1024x1024">1:1 (Аватар / Пост)</option>
+        <option value="1280x720">16:9 (YouTube / Превью)</option>
+      </select>
+      <textarea id="imgPrompt" rows="3" placeholder="Опиши картинку (можно по-русски)..."></textarea>
+      <button class="btn" onclick="runImg()">Сгенерировать фото</button>
+      <div id="imgStat" style="text-align:center;color:#8b949e;font-size:13px;"></div>
+      <img id="imgRes" class="out">
+      <a id="imgDl" class="btn btn-green hidden" style="display:none;text-align:center;text-decoration:none;margin-top:8px;" download="ai-photo.jpg">Скачать фото</a>
+    </div>
+
+    <div id="p-txt" class="card hidden">
+      <label>Выбор языковой модели:</label>
+      <select id="txtModel">
+        <option value="openai">GPT-4o Mini (Универсальная)</option>
+        <option value="deepseek">DeepSeek R1 / V3 (Логика и код)</option>
+        <option value="qwen-coder">Qwen 2.5 Coder (Программирование)</option>
+        <option value="llama">Llama 3.3 70B (Быстрые ответы)</option>
+        <option value="mistral">Mistral Nemo (Креатив и тексты)</option>
+        <option value="groq:llama-3.3-70b-versatile">Groq Llama 3.3 (Если добавлен ключ)</option>
+      </select>
+      <textarea id="txtPrompt" rows="3" placeholder="Напиши задачу, сценарий или вопрос..."></textarea>
+      <button class="btn" onclick="runTxt()">Отправить запрос</button>
+      <div id="txtRes" class="box hidden"></div>
+    </div>
+    <div id="p-vid" class="card hidden">
+      <label>1. Генератор сценария и промпта для видео-ИИ:</label>
+      <textarea id="vidIdea" rows="3" placeholder="Опиши смешную сцену для ролика (например: погоня ДПС за стримером)..."></textarea>
+      <button class="btn" onclick="makeVidPrompt()">Создать промпт (для Veo / Kling / Hailuo)</button>
+      <textarea id="vidOut" rows="4" readonly placeholder="Готовый английский промпт с русской речью..."></textarea>
+      <button class="btn btn-green" onclick="copyVid()">Скопировать промпт</button>
+      <label style="margin-top:10px;">2. Открыть бесплатный генератор видео (без VPN):</label>
+      <a href="https://flaq.ai" target="_blank" class="btn btn-dark" style="display:block;text-align:center;text-decoration:none;">Открыть Flaq AI (MiniMax H3)</a>
+      <a href="https://raphael.app" target="_blank" class="btn btn-dark" style="display:block;text-align:center;text-decoration:none;">Открыть Raphael AI</a>
+      <a href="https://creen.ai" target="_blank" class="btn btn-dark" style="display:block;text-align:center;text-decoration:none;">Открыть Creen AI (Veo 3.1 / Kling)</a>
+    </div>
+
+    <div id="p-tts" class="card hidden">
+      <label>Текст для озвучки персонажа:</label>
+      <textarea id="ttsInput" rows="3" placeholder="Введи реплику для ролика..."></textarea>
+      <label>Скорость и тон голоса:</label>
+      <select id="ttsPitch">
+        <option value="0.85">Низкий мужской голос (Инспектор / Бас)</option>
+        <option value="1.0">Обычный голос</option>
+        <option value="1.2">Быстрый / Эмоциональный</option>
+      </select>
+      <button class="btn" onclick="runTts()">Озвучить текст</button>
+    </div>
+  </div>
+  <script>
+    function tab(id, btn) {
+      document.querySelectorAll('.card').forEach(e => e.classList.add('hidden'));
+      document.querySelectorAll('.tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('p-' + id).classList.remove('hidden');
+      btn.classList.add('active');
+    }
+
+    function runImg() {
+      const p = document.getElementById('imgPrompt').value.trim();
+      if (!p) return alert('Введи описание картинки!');
+      const model = document.getElementById('imgModel').value;
+      const [w, h] = document.getElementById('imgSize').value.split('x');
+      const seed = Math.floor(Math.random() * 1000000);
+      const stat = document.getElementById('imgStat');
+      const img = document.getElementById('imgRes');
+      const dl = document.getElementById('imgDl');
+
+      stat.innerText = 'Нейросеть рисует (5–12 сек)...';
+      img.style.display = 'none';
+      dl.style.display = 'none';
+
+      const url = `https://pollinations.ai{encodeURIComponent(p)}?model=${model}&width=${w}&height=${h}&seed=${seed}&nologo=true`;
+      img.onload = () => {
+        stat.innerText = 'Готово!';
+        img.style.display = 'block';
+        dl.href = url;
+        dl.style.display = 'block';
+      };
+      img.onerror = () => { stat.innerText = 'Сервер перегружен, нажми ещё раз.'; };
+      img.src = url;
+    }
+
+    async function runTxt() {
+      const prompt = document.getElementById('txtPrompt').value.trim();
+      const model = document.getElementById('txtModel').value;
+      const box = document.getElementById('txtRes');
+      if (!prompt) return;
+      box.classList.remove('hidden');
+      box.innerText = 'Думаю...';
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, model })
+      });
+      const d = await r.json();
+      box.innerText = d.reply || d.error;
+    }
+
+    async function makeVidPrompt() {
+      const idea = document.getElementById('vidIdea').value.trim();
+      if (!idea) return alert('Опиши сцену!');
+      const out = document.getElementById('vidOut');
+      out.value = 'Пишу промпт...';
+      const sys = 'Write a detailed vertical 9:16 handheld smartphone video prompt in English for Veo 3 / Kling AI based on user idea. Keep any Russian spoken dialogue inside quotes in Russian. Output ONLY the prompt.';
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: idea, model: 'openai', system: sys })
+      });
+      const d = await r.json();
+      out.value = d.reply || d.error;
+    }
+
+    function copyVid() {
+      const el = document.getElementById('vidOut');
+      el.select();
+      document.execCommand('copy');
+      alert('Промпт скопирован!');
+    }
+
+    function runTts() {
+      const t = document.getElementById('ttsInput').value.trim();
+      if (!t) return;
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = 'ru-RU';
+      u.pitch = parseFloat(document.getElementById('ttsPitch').value);
+      window.speechSynthesis.speak(u);
+    }
+  </script>
+</body>
+</html>
